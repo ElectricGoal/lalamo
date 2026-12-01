@@ -1,5 +1,6 @@
 from .bonsai import HFBonsaiConfig
 from .common import HuggingFaceLMConfig
+from .deepseek_ocr import HFDeepseekOCRConfig
 from .dflash import DFlashYarnRopeScalingConfig, HFDFlashConfig, HFDFlashInnerConfig
 from .gemma2 import HFGemma2Config
 from .gemma3 import HFGemma3Config, HFGemma3TextConfig
@@ -28,6 +29,7 @@ __all__ = [
     "HFBonsaiConfig",
     "HFDFlashConfig",
     "HFDFlashInnerConfig",
+    "HFDeepseekOCRConfig",
     "HFGPTOssConfig",
     "HFGemma2Config",
     "HFGemma3Config",

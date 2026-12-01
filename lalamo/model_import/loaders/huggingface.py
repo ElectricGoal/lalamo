@@ -551,6 +551,29 @@ def load_moe(
             down_biases,
         )
 
+    def load_merged_shared_experts(template: DenseMLP, shared_path: ParameterPath) -> DenseMLP:
+        # DeepSeek-V2 fuses all shared experts into one MLP whose hidden dim is num_shared * expert_hidden_dim.
+        assert not template.up_projection.has_biases
+        assert not template.down_projection.has_biases
+
+        def split_rows(name: str) -> Array:
+            return rearrange(
+                weights_dict[shared_path / name],
+                "(experts hidden) model -> experts hidden model",
+                experts=num_shared,
+            )
+
+        down_weights = rearrange(
+            weights_dict[shared_path / f"{down_proj_key}.weight"],
+            "model (experts hidden) -> experts model hidden",
+            experts=num_shared,
+        )
+        gate_up_weights = jnp.concatenate(
+            [split_rows(f"{up_proj_key}.weight"), split_rows(f"{gate_proj_key}.weight")],
+            axis=1,
+        )
+        return load_dense_experts(template, gate_up_weights, None, down_weights, None)
+
     def load_shared_experts() -> DenseMLP | None:
         if module.shared_experts is None:
             return None
@@ -560,6 +583,8 @@ def load_moe(
             shared_paths = (path / "shared_expert",)
         elif (path / "shared_experts" / "0" / "up_proj.weight") in weights_dict:
             shared_paths = tuple(path / "shared_experts" / str(idx) for idx in range(num_shared))
+        elif (path / "shared_experts" / f"{up_proj_key}.weight") in weights_dict:
+            return load_merged_shared_experts(module.shared_experts, path / "shared_experts")
         else:
             raise KeyError("Could not find shared expert weights in HF checkpoint.")
         return stack_experts(module.shared_experts, shared_paths)

@@ -46,6 +46,7 @@ __all__ = [
     "SoftmaxRouting",
     "UngatedMLP",
     "UngatedMLPConfig",
+    "UnnormalizedSoftmaxRouting",
 ]
 
 
@@ -394,6 +395,23 @@ class SoftmaxRouting(RoutingFunction):
         assert biases is None
         active_logits, active_indices = jax.lax.top_k(logits, num_active)
         active_weights = jax.nn.softmax(active_logits)
+        return RoutingMap(
+            active_expert_indices=active_indices,
+            active_expert_weights=active_weights,
+        )
+
+
+@dataclass(frozen=True)
+class UnnormalizedSoftmaxRouting(RoutingFunction):
+    def call_unbatched(
+        self,
+        logits: Float[Array, " experts"],
+        biases: Float[Array, " experts"] | None = None,
+        *,
+        num_active: int,
+    ) -> RoutingMap:
+        assert biases is None
+        active_weights, active_indices = jax.lax.top_k(jax.nn.softmax(logits), num_active)
         return RoutingMap(
             active_expert_indices=active_indices,
             active_expert_weights=active_weights,
