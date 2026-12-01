@@ -41,7 +41,9 @@ class Conv2d(LalamoModule[Conv2dConfig]):
     weights: Float[Array, "out_channels in_channels kernel_height kernel_width"]
     biases: Float[Array, " out_channels"] | None
 
-    def __call__(self, inputs: Float[Array, "height width in_channels"]) -> Float[Array, "height width out_channels"]:
+    def __call__(
+        self, inputs: Float[Array, "height width in_channels"]
+    ) -> Float[Array, "out_height out_width out_channels"]:
         padding = self.config.padding
         (outputs,) = lax.conv_general_dilated(
             inputs[None].astype(self.weights.dtype),

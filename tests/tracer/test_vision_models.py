@@ -1,5 +1,6 @@
 import pytest
 
+from tests.tracer.tracer_deepseek_ocr import run_deepseek_ocr_vision_tracer
 from tests.tracer.tracer_vision import VisionModelTestSpec, run_vision_tracer
 
 VISION_MODEL_LIST = [
@@ -12,3 +13,7 @@ VISION_MODEL_LIST = [
 @pytest.mark.parametrize("test_spec", VISION_MODEL_LIST, ids=[spec.model_repo for spec in VISION_MODEL_LIST])
 def test_qwen3_5_vision_models(test_spec: VisionModelTestSpec) -> None:
     run_vision_tracer(test_spec)
+
+
+def test_deepseek_ocr_vision() -> None:
+    run_deepseek_ocr_vision_tracer()

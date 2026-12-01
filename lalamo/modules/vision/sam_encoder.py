@@ -117,6 +117,9 @@ class SAMLayer(LalamoModule[SAMLayerConfig]):
         if height != width:
             raise ValueError(f"SAM expects a square patch grid, got {height}x{width}.")
         extent = self.config.attention_extent(height)
+        num_distances, _ = self.relative_positions_height[view_kind].shape
+        if num_distances != 2 * extent - 1:
+            raise ValueError(f"A {height}x{width} grid does not match the {view_kind} view's relative positions.")
         padding = -height % extent
         # HF pads the normalized tokens with zeros; padded keys and values stay visible to every query.
         windows = rearrange(
