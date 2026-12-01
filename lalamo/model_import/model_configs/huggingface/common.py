@@ -12,10 +12,10 @@ from lalamo.model_import.loaders import (
     load_huggingface_classifier,
     load_huggingface_decoder,
 )
-from lalamo.model_import.loaders.vision import load_qwen3_5_vision_encoder
+from lalamo.model_import.loaders.vision import load_deepseek_ocr_vision_encoder, load_qwen3_5_vision_encoder
 from lalamo.model_import.model_configs import ForeignClassifierConfig, ForeignLMConfig
 from lalamo.models import ClassifierModel, LanguageModel
-from lalamo.modules.vision import VisionEncoder
+from lalamo.modules.vision import DeepEncoder, VisionEncoder
 from lalamo.weight_matrix import CompressionImplementation
 
 __all__ = [
@@ -120,9 +120,17 @@ class HuggingFaceLMConfig(ForeignLMConfig):
             weights_dict=weights_dict,
             implementation=implementation,
         )
-        if isinstance(model.vision_encoder, VisionEncoder):
-            encoder = load_qwen3_5_vision_encoder(model.vision_encoder, weights_dict)
-            model = eqx.tree_at(lambda m: m.vision_encoder, model, encoder)
+        match model.vision_encoder:
+            case VisionEncoder():
+                encoder = load_qwen3_5_vision_encoder(model.vision_encoder, weights_dict)
+                model = eqx.tree_at(lambda m: m.vision_encoder, model, encoder)
+            case DeepEncoder():
+                encoder = load_deepseek_ocr_vision_encoder(model.vision_encoder, weights_dict)
+                model = eqx.tree_at(lambda m: m.vision_encoder, model, encoder)
+            case None:
+                pass
+            case unsupported:
+                raise TypeError(f"No weight loader for vision encoder {type(unsupported).__name__}.")
         return eqx.tree_at(lambda m: (m.decoder,), model, (decoder,))
 
 

@@ -2,6 +2,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from cattrs.gen import make_dict_structure_fn, override
+
+from lalamo.model_import.origins import FileSpec, Origin
 from lalamo.modules import AdditiveResidualConfig, SublayerConfig
 from lalamo.modules.activations import SiLU
 from lalamo.modules.decoder import DecoderConfig
@@ -13,10 +16,27 @@ from lalamo.modules.rope import UnscaledRoPEConfig
 from lalamo.modules.token_mixers.attention import AttentionConfig
 from lalamo.modules.transformer import TransformerConfig
 from lalamo.modules.transformer_layer import TransformerLayerConfig
+from lalamo.modules.vision import VisionConfig
 
 from .common import HuggingFaceLMConfig
+from .deepseek_ocr_vision import (
+    HFDeepseekOCRProcessorConfig,
+    HFDeepseekOCRProjectorConfig,
+    HFDeepseekOCRVisionConfig,
+    HFDeepseekOCRVisionTowers,
+)
 
 __all__ = ["HFDeepseekOCRConfig"]
+
+HuggingFaceLMConfig._converter.register_structure_hook(  # noqa: SLF001
+    HFDeepseekOCRVisionTowers,
+    make_dict_structure_fn(
+        HFDeepseekOCRVisionTowers,
+        HuggingFaceLMConfig._converter,  # noqa: SLF001
+        clip=override(rename="clip-l-14-224"),
+        sam=override(rename="sam_vit_b"),
+    ),
+)
 
 
 @dataclass(frozen=True)
@@ -43,6 +63,15 @@ class HFDeepseekOCRConfig(HuggingFaceLMConfig):
     topk_group: Literal[1]
     topk_method: Literal["greedy"]
     use_mla: Literal[False]
+    vision_config: HFDeepseekOCRVisionConfig
+    projector_config: HFDeepseekOCRProjectorConfig
+
+    def to_vision_config(self, origin: Origin) -> VisionConfig:
+        if self.projector_config.n_embed != self.hidden_size:
+            raise ValueError("Image embeddings must match the decoder width.")
+        return HFDeepseekOCRProcessorConfig.from_json(
+            origin.resolve_file(FileSpec("processor_config.json")),
+        ).to_vision_config(self.vision_config, self.projector_config)
 
     def to_decoder_config(self, metadata_dict: Mapping[str, str]) -> DecoderConfig:  # noqa: ARG002
         # Remaining DeepseekV2Config defaults: rope_theta=1e4 without scaling, rms_norm_eps=1e-6, softmax scoring,
