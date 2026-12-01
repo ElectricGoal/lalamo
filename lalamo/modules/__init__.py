@@ -52,6 +52,7 @@ from .mlp import (
     RoutingFunction,
     SigmoidRouting,
     SoftmaxRouting,
+    UnnormalizedSoftmaxRouting,
 )
 from .ngram_injection import (
     NGramHashConfig,
@@ -273,6 +274,7 @@ __all__ = [
     "Sigmoid",
     "SigmoidRouting",
     "SoftmaxRouting",
+    "UnnormalizedSoftmaxRouting",
     "SparseAttention",
     "SparseAttentionConfig",
     "SparseAttentionIndexer",
