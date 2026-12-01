@@ -19,6 +19,7 @@ from lalamo.modules.mlp import (
     MixtureOfExpertsConfig,
     MLPForwardPassConfig,
     SoftmaxRouting,
+    UnnormalizedSoftmaxRouting,
 )
 from lalamo.weight_matrix import FullPrecisionMatrix, FullPrecisionSpec, WeightMatrixSpec
 from tests.common import assert_close
@@ -361,6 +362,15 @@ def test_softmax_routing_call_unbatched_selects_top_k_and_normalizes_weights() -
     assert jnp.array_equal(result.active_expert_indices, jnp.array([1, 2]))
     assert_close(result=result.active_expert_weights, reference=jax.nn.softmax(jnp.array([3.0, 2.0])))
     assert_close(result=jnp.sum(result.active_expert_weights), reference=jnp.array(1.0, dtype=jnp.float32))
+
+
+def test_unnormalized_softmax_routing_keeps_full_softmax_probabilities() -> None:
+    logits = jnp.array([1.0, 3.0, 2.0, 0.5], dtype=jnp.float32)
+
+    result = UnnormalizedSoftmaxRouting().call_unbatched(logits, num_active=2)
+
+    assert jnp.array_equal(result.active_expert_indices, jnp.array([1, 2]))
+    assert_close(result=result.active_expert_weights, reference=jax.nn.softmax(logits)[jnp.array([1, 2])])
 
 
 @pytest.mark.parametrize("mode", MOE_MODES)
