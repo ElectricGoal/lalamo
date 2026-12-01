@@ -21,7 +21,30 @@ __all__ = [
     "VisionLayerActivationTrace",
     "VisionLayerConfig",
     "VisionLayerResult",
+    "require_plain_attention",
 ]
+
+
+def require_plain_attention(config: AttentionConfig) -> None:
+    if (
+        config.is_causal
+        or config.num_groups != config.num_heads
+        or config.has_gate
+        or config.has_sinks
+        or config.normalize_values
+        or config.is_kv_sharing
+        or any(
+            value is not None
+            for value in (
+                config.query_norm_config,
+                config.key_norm_config,
+                config.scale,
+                config.sliding_window_size,
+                config.logit_soft_cap,
+            )
+        )
+    ):
+        raise ValueError("Vision requires plain bidirectional multi-head attention.")
 
 
 class VisionLayerActivationTrace(Exportable, eqx.Module):
@@ -48,26 +71,7 @@ class VisionLayerConfig(LalamoConfig):
     mlp_config: UngatedMLPConfig
 
     def __post_init__(self) -> None:
-        config = self.attention_config
-        if (
-            config.is_causal
-            or config.num_groups != config.num_heads
-            or config.has_gate
-            or config.has_sinks
-            or config.normalize_values
-            or config.is_kv_sharing
-            or any(
-                value is not None
-                for value in (
-                    config.query_norm_config,
-                    config.key_norm_config,
-                    config.scale,
-                    config.sliding_window_size,
-                    config.logit_soft_cap,
-                )
-            )
-        ):
-            raise ValueError("Vision requires plain bidirectional multi-head attention.")
+        require_plain_attention(self.attention_config)
 
     def init(self, initializer: Initializer, model_dim: int, hidden_dim: int) -> "VisionLayer":
         return VisionLayer(

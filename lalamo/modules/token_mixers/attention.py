@@ -47,6 +47,7 @@ __all__ = [
     "RelativeBiasConfig",
     "SparseMask",
     "StackedProjectionConfig",
+    "attention_kernel",
 ]
 
 
@@ -134,7 +135,7 @@ class ProjectedHeads(NamedTuple):
     conv_states: KeyValueConvState | None
 
 
-def _attention_kernel(
+def attention_kernel(
     queries: Float[Array, "dst_tokens heads head_channels"],
     keys: Float[Array, "src_tokens groups head_channels"],
     values: Float[Array, "src_tokens groups head_channels"],
@@ -768,7 +769,7 @@ class Attention(TokenMixerBase[AttentionConfig, KVCacheLayer, Float[Array, "suff
                 position_scales,
             )
 
-            attention_output = _attention_kernel(
+            attention_output = attention_kernel(
                 queries,
                 updated_state.keys,
                 updated_state.values,
