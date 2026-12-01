@@ -18,7 +18,7 @@ from lalamo.model_import.model_configs.huggingface.deepseek_ocr import HFDeepsee
 from lalamo.model_import.origins import FileSpec, HuggingFaceOrigin, hf_resolve_weights
 from lalamo.module import Keychain
 from lalamo.modules.token_mixer import AttentionImplementation, MixerForwardPassConfig
-from lalamo.modules.vision import DeepEncoder, DeepEncoderConfig, DeepSeekOCRPreprocessingConfig, ViewKind
+from lalamo.modules.vision import DeepEncoder, ViewKind
 from lalamo.weight_matrix import MatmulConfig
 from tests.tracer.tracer import _tracer_sharding_config, configure_precision_for_tests
 from tests.tracer.tracer_vision import _match, synthetic_image
@@ -159,19 +159,15 @@ def run_deepseek_ocr_vision_tracer(image_size: tuple[int, int] = (1600, 1000)) -
     vision_config = HFDeepseekOCRConfig.from_json(origin.resolve_file(FileSpec("config.json"))).to_vision_config(
         origin
     )
-    encoder_config = vision_config.encoder_config
-    preprocessing_config = vision_config.preprocessing_config
-    assert isinstance(encoder_config, DeepEncoderConfig)
-    assert isinstance(preprocessing_config, DeepSeekOCRPreprocessingConfig)
 
     weights = _load_vision_weights()
     reference = _reference_encoder(weights)
     encoder = load_deepseek_ocr_vision_encoder(
-        encoder_config.init(EmptyInitializer(jnp.float32, sharding_config)),
+        vision_config.init_encoder(EmptyInitializer(jnp.float32, sharding_config)),
         {name: to_jax(tensor) for name, tensor in weights.items()},
     )
     image = synthetic_image(*image_size, seed=0)
-    views = preprocessing_config.preprocess(image, encoder_config)
+    views = vision_config.preprocess(image)
     assert views.tile_grid is not None, "The tracer image must exercise the tiled layout."
     forward_pass_config = MixerForwardPassConfig(
         attention_implementation=AttentionImplementation.XLA,
@@ -185,7 +181,10 @@ def run_deepseek_ocr_vision_tracer(image_size: tuple[int, int] = (1600, 1000)) -
             )
             _match_view(encoder, reference, jnp.asarray(views.tiles[0]), ViewKind.TILE, forward_pass_config, keychain)
             embeddings = encoder(views, forward_pass_config, keychain=keychain)
-            assert embeddings.shape == (encoder_config.num_image_tokens(views.tile_grid), encoder_config.output_dim)
+            assert embeddings.shape == (
+                vision_config.encoder_config.num_image_tokens(views.tile_grid),
+                vision_config.encoder_config.output_dim,
+            )
             _compare(embeddings, reference.image_embeddings(image), "Assembled image embeddings")
     finally:
         del encoder, reference, weights

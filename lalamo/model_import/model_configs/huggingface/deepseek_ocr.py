@@ -16,7 +16,7 @@ from lalamo.modules.rope import UnscaledRoPEConfig
 from lalamo.modules.token_mixers.attention import AttentionConfig
 from lalamo.modules.transformer import TransformerConfig
 from lalamo.modules.transformer_layer import TransformerLayerConfig
-from lalamo.modules.vision import VisionConfig
+from lalamo.modules.vision import DeepSeekOCRVisionConfig
 
 from .common import HuggingFaceLMConfig
 from .deepseek_ocr_vision import (
@@ -66,7 +66,7 @@ class HFDeepseekOCRConfig(HuggingFaceLMConfig):
     vision_config: HFDeepseekOCRVisionConfig
     projector_config: HFDeepseekOCRProjectorConfig
 
-    def to_vision_config(self, origin: Origin) -> VisionConfig:
+    def to_vision_config(self, origin: Origin) -> DeepSeekOCRVisionConfig:
         if self.projector_config.n_embed != self.hidden_size:
             raise ValueError("Image embeddings must match the decoder width.")
         return HFDeepseekOCRProcessorConfig.from_json(

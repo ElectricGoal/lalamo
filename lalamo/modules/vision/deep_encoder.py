@@ -6,7 +6,7 @@ from jax import numpy as jnp
 from jaxtyping import Array, Float
 
 from lalamo.initializer import Initializer
-from lalamo.module import Keychain
+from lalamo.module import Keychain, LalamoConfig
 from lalamo.modules.linear import Linear, LinearConfig
 from lalamo.modules.token_mixer import AttentionImplementation, MixerForwardPassConfig
 from lalamo.modules.utils import call_vmapped
@@ -15,7 +15,7 @@ from lalamo.utils.sharding import ShardingConfig
 from .clip_encoder import CLIPEncoder, CLIPEncoderConfig
 from .sam_encoder import SAMEncoder, SAMEncoderConfig
 from .views import DeepSeekOCRViews, PerView, TileGrid, ViewKind
-from .vision import VisionEncoderBase, VisionEncoderConfigBase
+from .vision import VisionEncoderBase
 
 __all__ = [
     "DeepEncoder",
@@ -24,7 +24,7 @@ __all__ = [
 
 
 @dataclass(frozen=True)
-class DeepEncoderConfig(VisionEncoderConfigBase):
+class DeepEncoderConfig(LalamoConfig):
     """DeepSeek-OCR's DeepEncoder: SAM features feed CLIP, and both are concatenated and linearly projected."""
 
     sam_config: SAMEncoderConfig

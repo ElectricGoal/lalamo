@@ -136,7 +136,7 @@ class LanguageModelConfig(ModelConfig[ChatCodecConfig]):
         token_codec = self.token_codec_config.init(tokenizer)
         vision_encoder = None
         if self.vision_config is not None:
-            vision_encoder = self.vision_config.encoder_config.init(initializer)
+            vision_encoder = self.vision_config.init_encoder(initializer)
         return LanguageModel(
             config=self,
             sharding_config=initializer.sharding_config,

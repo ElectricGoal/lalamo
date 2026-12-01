@@ -19,7 +19,7 @@ from lalamo.model_import.model_configs.huggingface.deepseek_ocr_vision import (
     deepseek_ocr_sam_layer_config,
 )
 from lalamo.modules.token_mixer import AttentionImplementation, MixerForwardPassConfig
-from lalamo.modules.vision import DeepEncoderConfig, DeepSeekOCRPreprocessingConfig, PerView, ViewKind, VisionConfig
+from lalamo.modules.vision import PerView, ViewKind, VisionConfig
 from lalamo.utils.parameter_path import ParameterPath
 from tests.common import assert_close, tolerance
 
@@ -51,8 +51,6 @@ VISION_CONFIG = HFDeepseekOCRProcessorConfig(
 )
 ENCODER_CONFIG = VISION_CONFIG.encoder_config
 PREPROCESSING_CONFIG = VISION_CONFIG.preprocessing_config
-assert isinstance(ENCODER_CONFIG, DeepEncoderConfig)
-assert isinstance(PREPROCESSING_CONFIG, DeepSeekOCRPreprocessingConfig)
 
 # Square, wide, tall, near-tie and extreme aspect ratios on both sides of the 640px no-tiling threshold.
 IMAGE_SIZES = [
@@ -170,6 +168,5 @@ def test_sam_layer_matches_reference(window_size: int | None, view_kind: ViewKin
 
 def test_vision_config_round_trips_through_json() -> None:
     serialized = json.loads(json.dumps(VISION_CONFIG.to_json()))
-    assert serialized["encoder_config"]["type"] == "DeepEncoderConfig"
-    assert serialized["preprocessing_config"]["type"] == "DeepSeekOCRPreprocessingConfig"
+    assert serialized["type"] == "DeepSeekOCRVisionConfig"
     assert VisionConfig.from_json(serialized) == VISION_CONFIG

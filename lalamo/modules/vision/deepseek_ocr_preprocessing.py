@@ -7,15 +7,18 @@ from einops import rearrange
 from jaxtyping import Float
 from PIL import Image, ImageOps
 
-from .deep_encoder import DeepEncoderConfig
-from .views import DeepSeekOCRViews, TileGrid
-from .vision import ImagePreprocessingConfigBase
+from lalamo.initializer import Initializer
+from lalamo.module import LalamoConfig
 
-__all__ = ["DeepSeekOCRPreprocessingConfig"]
+from .deep_encoder import DeepEncoder, DeepEncoderConfig
+from .views import DeepSeekOCRViews, TileGrid
+from .vision import VisionConfig
+
+__all__ = ["DeepSeekOCRPreprocessingConfig", "DeepSeekOCRVisionConfig"]
 
 
 @dataclass(frozen=True)
-class DeepSeekOCRPreprocessingConfig(ImagePreprocessingConfigBase):
+class DeepSeekOCRPreprocessingConfig(LalamoConfig):
     """A Pillow/NumPy port of DeepSeek-OCR's default "Gundam" pipeline: a padded global view plus matched tiles."""
 
     image_mean: tuple[float, float, float]
@@ -78,3 +81,15 @@ class DeepSeekOCRPreprocessingConfig(ImagePreprocessingConfigBase):
                 width=tile_size,
             )
         return DeepSeekOCRViews(global_view=self._normalize(global_view), tiles=tiles, tile_grid=tile_grid)
+
+
+@dataclass(frozen=True)
+class DeepSeekOCRVisionConfig(VisionConfig):
+    encoder_config: DeepEncoderConfig
+    preprocessing_config: DeepSeekOCRPreprocessingConfig
+
+    def init_encoder(self, initializer: Initializer) -> DeepEncoder:
+        return self.encoder_config.init(initializer)
+
+    def preprocess(self, image: Image.Image) -> DeepSeekOCRViews:
+        return self.preprocessing_config.preprocess(image, self.encoder_config)

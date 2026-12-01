@@ -6,7 +6,7 @@ from jaxtyping import Array, Float
 
 from lalamo.exportable import Exportable
 from lalamo.initializer import Initializer
-from lalamo.module import Keychain
+from lalamo.module import Keychain, LalamoConfig
 from lalamo.modules.linear import Linear, LinearConfig
 from lalamo.modules.mlp import UngatedMLP, UngatedMLPConfig
 from lalamo.modules.normalization import Normalization, NormalizationConfig
@@ -17,7 +17,7 @@ from lalamo.utils.sharding import ShardingConfig
 
 from .image_grid import ImageGrid
 from .position_embedding import InterpolatedPositionEmbedding, InterpolatedPositionEmbeddingConfig
-from .vision import VisionEncoderBase, VisionEncoderConfigBase
+from .vision import VisionEncoderBase
 from .vision_layer import VisionLayer, VisionLayerConfig, VisionLayerResult
 from .vision_rope import VisionRoPEConfig
 
@@ -42,7 +42,7 @@ class VisionEncoderResult(Exportable, eqx.Module):
 
 
 @dataclass(frozen=True)
-class VisionEncoderConfig(VisionEncoderConfigBase):
+class VisionEncoderConfig(LalamoConfig):
     """Patch embedding, ViT blocks with 2D RoPE, and a patch merger producing output embeddings."""
 
     patch_embedding_config: LinearConfig

@@ -15,9 +15,9 @@ from lalamo.modules.vision import (
     Conv2dConfig,
     DeepEncoderConfig,
     DeepSeekOCRPreprocessingConfig,
+    DeepSeekOCRVisionConfig,
     SAMEncoderConfig,
     SAMLayerConfig,
-    VisionConfig,
     VisionLayerConfig,
 )
 
@@ -195,7 +195,7 @@ class HFDeepseekOCRProcessorConfig:
         self,
         vision_config: HFDeepseekOCRVisionConfig,
         projector_config: HFDeepseekOCRProjectorConfig,
-    ) -> VisionConfig:
+    ) -> DeepSeekOCRVisionConfig:
         sam_config = vision_config.width.sam.to_sam_encoder_config()
         clip_config = vision_config.width.clip.to_clip_encoder_config()
         if self.candidate_resolutions != ((vision_config.image_size, vision_config.image_size),):
@@ -207,7 +207,7 @@ class HFDeepseekOCRProcessorConfig:
             raise ValueError("Processor and SAM disagree on the patch grid.")
         if projector_config.input_dim != clip_config.model_dim + sam_config.output_dim:
             raise ValueError("The projector must consume concatenated CLIP and SAM features.")
-        return VisionConfig(
+        return DeepSeekOCRVisionConfig(
             encoder_config=DeepEncoderConfig(
                 sam_config=sam_config,
                 clip_config=clip_config,

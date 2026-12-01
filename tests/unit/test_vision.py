@@ -3,12 +3,12 @@ import json
 import pytest
 from cattrs import ClassValidationError
 
-from lalamo.modules.vision import ImagePreprocessingConfig, VisionConfig
+from lalamo.modules.vision import ImagePreprocessingConfig, QwenVisionConfig, VisionConfig
 from tests.unit.modules.vision.common import TINY_ENCODER_CONFIG
 
 
-def _vision_config() -> VisionConfig:
-    return VisionConfig(
+def _vision_config() -> QwenVisionConfig:
+    return QwenVisionConfig(
         encoder_config=TINY_ENCODER_CONFIG,
         preprocessing_config=ImagePreprocessingConfig(
             min_pixels=256,

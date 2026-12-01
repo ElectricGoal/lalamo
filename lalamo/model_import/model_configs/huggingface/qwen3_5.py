@@ -18,7 +18,7 @@ from lalamo.modules.token_mixers.convolutions import SeparableCausalConvConfig
 from lalamo.modules.token_mixers.deltanet import DeltaNetConfig
 from lalamo.modules.transformer import TransformerConfig
 from lalamo.modules.transformer_layer import TransformerLayerConfig
-from lalamo.modules.vision import VisionConfig
+from lalamo.modules.vision import QwenVisionConfig
 
 from .common import HuggingFaceLMConfig, MLXQuantizationConfig, QuantizationConfigType
 from .qwen3_5_vision import HFQwen35ImageProcessorConfig, HFQwen35VisionConfig
@@ -78,14 +78,14 @@ class HFQwen35Config(HuggingFaceLMConfig):
         merged = {**text_config, **config}
         return cls._converter.structure(merged, cls)
 
-    def to_vision_config(self, origin: Origin) -> VisionConfig | None:
+    def to_vision_config(self, origin: Origin) -> QwenVisionConfig | None:
         if self.vision_config is None:
             return None
         encoder_config = self.vision_config.to_vision_encoder_config()
         preprocessing_config = HFQwen35ImageProcessorConfig.from_json(
             origin.resolve_file(FileSpec("preprocessor_config.json")),
         ).to_image_preprocessing_config(encoder_config)
-        return VisionConfig(encoder_config=encoder_config, preprocessing_config=preprocessing_config)
+        return QwenVisionConfig(encoder_config=encoder_config, preprocessing_config=preprocessing_config)
 
     def to_decoder_config(
         self,

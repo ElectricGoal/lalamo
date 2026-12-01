@@ -8,13 +8,17 @@ from einops import repeat
 from jaxtyping import Float
 from PIL import Image
 
+from lalamo.initializer import Initializer
+from lalamo.module import LalamoConfig
+
 from .image_grid import ImageGrid
-from .vision import ImagePreprocessingConfigBase
-from .vision_encoder import VisionEncoderConfig
+from .vision import VisionConfig
+from .vision_encoder import VisionEncoder, VisionEncoderConfig
 
 __all__ = [
     "ImagePreprocessingConfig",
     "PreprocessedImages",
+    "QwenVisionConfig",
 ]
 
 
@@ -24,7 +28,7 @@ class PreprocessedImages(NamedTuple):
 
 
 @dataclass(frozen=True)
-class ImagePreprocessingConfig(ImagePreprocessingConfigBase):
+class ImagePreprocessingConfig(LalamoConfig):
     """A NumPy/Pillow port of HF's ``Qwen2VLImageProcessorPil``: resize, normalise, and cut into patches."""
 
     min_pixels: int
@@ -78,3 +82,15 @@ class ImagePreprocessingConfig(ImagePreprocessingConfigBase):
                 ImageGrid(1, target_height // encoder_config.patch_size, target_width // encoder_config.patch_size),
             )
         return PreprocessedImages(np.concatenate(patches), tuple(grids))
+
+
+@dataclass(frozen=True)
+class QwenVisionConfig(VisionConfig):
+    encoder_config: VisionEncoderConfig
+    preprocessing_config: ImagePreprocessingConfig
+
+    def init_encoder(self, initializer: Initializer) -> VisionEncoder:
+        return self.encoder_config.init(initializer)
+
+    def preprocess(self, images: Sequence[Image.Image]) -> PreprocessedImages:
+        return self.preprocessing_config.preprocess(images, self.encoder_config)
