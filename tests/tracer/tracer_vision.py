@@ -19,7 +19,7 @@ from lalamo.model_import.model_configs.huggingface.qwen3_5 import HFQwen35Config
 from lalamo.model_import.origins import FileSpec, HuggingFaceOrigin, hf_resolve_weights
 from lalamo.module import Keychain
 from lalamo.modules.token_mixer import AttentionImplementation, MixerForwardPassConfig
-from lalamo.modules.vision import ImageGrid, VisionEncoderResult
+from lalamo.modules.vision import ImageGrid, ImagePreprocessingConfig, VisionEncoderConfig, VisionEncoderResult
 from lalamo.weight_matrix import MatmulConfig
 from tests.common import assert_close
 from tests.tracer.tracer import (
@@ -163,13 +163,17 @@ def run_vision_tracer(spec: VisionModelTestSpec) -> None:
     origin = HuggingFaceOrigin(spec.model_repo)
     vision_config = HFQwen35Config.from_json(origin.resolve_file(FileSpec("config.json"))).to_vision_config(origin)
     assert vision_config is not None
+    encoder_config = vision_config.encoder_config
+    preprocessing_config = vision_config.preprocessing_config
+    assert isinstance(encoder_config, VisionEncoderConfig)
+    assert isinstance(preprocessing_config, ImagePreprocessingConfig)
     model = _load_hf_vision_model(spec.model_repo)
     imported = load_qwen3_5_vision_encoder(
-        vision_config.encoder_config.init(EmptyInitializer(jnp.float32, sharding_config)),
+        encoder_config.init(EmptyInitializer(jnp.float32, sharding_config)),
         {f"model.visual.{name}": to_jax(tensor) for name, tensor in model.state_dict().items()},
     )
     images = [synthetic_image(width, height, seed) for seed, (width, height) in enumerate(spec.image_sizes)]
-    preprocessed = vision_config.preprocess(images)
+    preprocessed = preprocessing_config.preprocess(images, encoder_config)
     patches = jax.device_put(jnp.asarray(preprocessed.patches), sharding_config.make_sharding((None, None)))
 
     result = imported(

@@ -6,7 +6,7 @@ from jaxtyping import Array, Float
 
 from lalamo.exportable import Exportable
 from lalamo.initializer import Initializer
-from lalamo.module import Keychain, LalamoConfig, LalamoModule
+from lalamo.module import Keychain
 from lalamo.modules.linear import Linear, LinearConfig
 from lalamo.modules.mlp import UngatedMLP, UngatedMLPConfig
 from lalamo.modules.normalization import Normalization, NormalizationConfig
@@ -17,6 +17,7 @@ from lalamo.utils.sharding import ShardingConfig
 
 from .image_grid import ImageGrid
 from .position_embedding import InterpolatedPositionEmbedding, InterpolatedPositionEmbeddingConfig
+from .vision import VisionEncoderBase, VisionEncoderConfigBase
 from .vision_layer import VisionLayer, VisionLayerConfig, VisionLayerResult
 from .vision_rope import VisionRoPEConfig
 
@@ -41,7 +42,7 @@ class VisionEncoderResult(Exportable, eqx.Module):
 
 
 @dataclass(frozen=True)
-class VisionEncoderConfig(LalamoConfig):
+class VisionEncoderConfig(VisionEncoderConfigBase):
     """Patch embedding, ViT blocks with 2D RoPE, and a patch merger producing output embeddings."""
 
     patch_embedding_config: LinearConfig
@@ -88,7 +89,7 @@ class VisionEncoderConfig(LalamoConfig):
         )
 
 
-class VisionEncoder(LalamoModule[VisionEncoderConfig]):
+class VisionEncoder(VisionEncoderBase[VisionEncoderConfig]):
     patch_embedding: Linear
     position_embedding: InterpolatedPositionEmbedding
     layers: tuple[VisionLayer, ...]
@@ -127,12 +128,13 @@ class VisionEncoder(LalamoModule[VisionEncoderConfig]):
         )
 
         hidden_states = patch_embeddings + position_embeddings
+        frame_lengths = tuple(grid.patches_per_frame for grid in grids for _ in range(grid.num_frames))
         layer_results = []
         for layer, layer_keychain in zip(self.layers, layer_keychains, strict=True):
             layer_result = layer(
                 hidden_states,
                 positional_embeddings,
-                grids,
+                frame_lengths,
                 forward_pass_config,
                 return_activation_trace=return_activation_trace,
                 keychain=layer_keychain,

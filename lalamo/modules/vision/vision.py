@@ -1,20 +1,34 @@
-from collections.abc import Sequence
+from abc import abstractmethod
 from dataclasses import dataclass
 
-from PIL import Image
+from lalamo.initializer import Initializer
+from lalamo.module import LalamoConfig, LalamoModule
+from lalamo.utils.registry_abc import RegistryABC
 
-from lalamo.module import LalamoConfig
+__all__ = [
+    "ImagePreprocessingConfigBase",
+    "VisionConfig",
+    "VisionEncoderBase",
+    "VisionEncoderConfigBase",
+]
 
-from .image_preprocessing import ImagePreprocessingConfig, PreprocessedImages
-from .vision_encoder import VisionEncoderConfig
 
-__all__ = ["VisionConfig"]
+@dataclass(frozen=True)
+class VisionEncoderConfigBase(LalamoConfig, RegistryABC):
+    @abstractmethod
+    def init(self, initializer: Initializer) -> "VisionEncoderBase": ...
+
+
+class VisionEncoderBase[ConfigT: VisionEncoderConfigBase](LalamoModule[ConfigT]):
+    pass
+
+
+@dataclass(frozen=True)
+class ImagePreprocessingConfigBase(LalamoConfig, RegistryABC):
+    pass
 
 
 @dataclass(frozen=True)
 class VisionConfig(LalamoConfig):
-    encoder_config: VisionEncoderConfig
-    preprocessing_config: ImagePreprocessingConfig
-
-    def preprocess(self, images: Sequence[Image.Image]) -> PreprocessedImages:
-        return self.preprocessing_config.preprocess(images, self.encoder_config)
+    encoder_config: VisionEncoderConfigBase
+    preprocessing_config: ImagePreprocessingConfigBase

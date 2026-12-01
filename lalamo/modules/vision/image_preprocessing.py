@@ -8,9 +8,8 @@ from einops import repeat
 from jaxtyping import Float
 from PIL import Image
 
-from lalamo.module import LalamoConfig
-
 from .image_grid import ImageGrid
+from .vision import ImagePreprocessingConfigBase
 from .vision_encoder import VisionEncoderConfig
 
 __all__ = [
@@ -25,7 +24,7 @@ class PreprocessedImages(NamedTuple):
 
 
 @dataclass(frozen=True)
-class ImagePreprocessingConfig(LalamoConfig):
+class ImagePreprocessingConfig(ImagePreprocessingConfigBase):
     """A NumPy/Pillow port of HF's ``Qwen2VLImageProcessorPil``: resize, normalise, and cut into patches."""
 
     min_pixels: int

@@ -25,7 +25,7 @@ from lalamo.modules import (
 )
 from lalamo.modules.token_mixer import State
 from lalamo.modules.utils import call_vmapped
-from lalamo.modules.vision import VisionConfig, VisionEncoder
+from lalamo.modules.vision import VisionConfig, VisionEncoderBase
 from lalamo.sampling import SamplingPolicy
 
 __all__ = [
@@ -148,7 +148,7 @@ class LanguageModelConfig(ModelConfig[ChatCodecConfig]):
 
 class LanguageModel(Model[LanguageModelConfig, ChatCodec]):
     decoder: Decoder
-    vision_encoder: VisionEncoder | None = None
+    vision_encoder: VisionEncoderBase | None = None
 
     @eqx.filter_jit
     def _make_attention_chunks(

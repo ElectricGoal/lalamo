@@ -16,8 +16,6 @@ from lalamo.modules.token_mixer import MixerForwardPassConfig
 from lalamo.modules.token_mixers.attention import Attention, AttentionConfig
 from lalamo.modules.utils import call_vmapped
 
-from .image_grid import ImageGrid
-
 __all__ = [
     "VisionLayer",
     "VisionLayerActivationTrace",
@@ -92,24 +90,25 @@ class VisionLayer(LalamoModule[VisionLayerConfig]):
     def __call__(
         self,
         inputs: Float[Array, "tokens channels"],
-        positional_embeddings: PositionalEmbeddings,
-        grids: Sequence[ImageGrid],
+        positional_embeddings: PositionalEmbeddings | None,
+        frame_lengths: Sequence[int],
         forward_pass_config: MixerForwardPassConfig,
         *,
         return_activation_trace: bool = False,
         keychain: Keychain,
     ) -> VisionLayerResult:
+        """Attention stays within each frame; ``frame_lengths`` gives the token count of each packed frame."""
         attention_keychain, mlp_keychain = keychain.split()
 
         pre_attention_norm = call_vmapped(self.pre_attention_norm, inputs)
-        frame_bounds = tuple(
-            accumulate((grid.patches_per_frame for grid in grids for _ in range(grid.num_frames)), initial=0),
-        )
+        frame_bounds = tuple(accumulate(frame_lengths, initial=0))
         attention = jnp.concatenate(
             [
                 self.attention(
                     pre_attention_norm[start:end],
-                    PositionalEmbeddings(
+                    None
+                    if positional_embeddings is None
+                    else PositionalEmbeddings(
                         cosines=positional_embeddings.cosines[start:end],
                         sines=positional_embeddings.sines[start:end],
                     ),
